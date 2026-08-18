@@ -8,7 +8,7 @@ from common_lib.google_sheet_client import swift_table_client
 
 from routers.admin_commands.middlewares import CheckAdminMiddleware
 
-from config import ADMIN_USERS, TG_GROUP_ID, TG_TRADE_GROUP_ID
+from config import ADMIN_USERS, TG_GROUP_ID, TG_TRADE_GROUP_ID, IGNORE_USERS
 
 from common_lib.telethon_client import telethon_client
 
@@ -32,6 +32,8 @@ async def check_users(
     message: Message,
 ):
     users_df = swift_table_client.get_users()
+    users_df = users_df[~users_df["Имя пользователя через @ (смотри свой профиль)"].isin(IGNORE_USERS)]
+
     users_without_username = users_df[
         (
             users_df["Имя пользователя через @ (смотри свой профиль)"] == '')
@@ -71,6 +73,8 @@ async def get_sheet_report(
     main_group_users_df = await telethon_client.get_chat_users(
         chat_id=TG_GROUP_ID
     )
+    main_group_users_df = main_group_users_df[~main_group_users_df["username"].isin(IGNORE_USERS)]
+
     main_group_users_set = normalize_series_username(
         usernames=main_group_users_df["username"]
     )

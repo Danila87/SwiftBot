@@ -48,3 +48,7 @@ GOOGLE_SHEET_JSON_DATA = json.loads(os.getenv('GOOGLE_SHEET_JSON_DATA'))
 
 TG_API_ID = int(os.getenv('TG_API_ID'))
 TG_API_HASH = os.getenv('TG_API_HASH')
+
+IGNORE_USERS = os.getenv('IGNORE_USERS', [])
+if IGNORE_USERS:
+    IGNORE_USERS = IGNORE_USERS.replace(" ", "").split(',')
