@@ -7,7 +7,7 @@ from aiogram.types.chat_member_updated import ChatMemberUpdated
 from aiogram.types.callback_query import CallbackQuery
 from aiogram.filters import ChatMemberUpdatedFilter, IS_NOT_MEMBER, IS_MEMBER
 
-from config import NOT_ACCESS_USER_PERMISSIONS, ACCESS_USER_PERMISSIONS, TG_GROUP_ID
+from config import NOT_ACCESS_USER_PERMISSIONS, ACCESS_USER_PERMISSIONS, TG_GROUP_ID, WELCOME_MESSAGE
 
 from .callback_factorys import CheckUserData
 from .middlewares import NewUserMiddleware
@@ -91,10 +91,6 @@ async def invite_user(
     """
     Ивент "Приглашение/Вступление пользователя"
     """
-    message = (
-        f"\n\n1) Заполнить таблицу https://docs.google.com/spreadsheets/d/1jStirZh3ve0CtwyH6GCBpwfXwhlMTmyUBGzFBOikXHY/edit?gid=0&clckid=57df63e4#gid=0."
-
-    )
     await bot.restrict_chat_member(
         chat_id=event.chat.id,
         user_id=event.new_chat_member.user.id,
@@ -109,22 +105,15 @@ async def invite_user(
                 username=event.new_chat_member.user.username,
             )
     )
-    if (
-        admin_user := event.from_user
-    ).id == (
-        invited_user := event.new_chat_member.user
-    ).id:
-         await event.answer(
-             text=f"Приветствую @{invited_user.username} в нашем уютном клубе!{message}",
-             parse_mode=ParseMode.HTML,
-             reply_markup=builder.as_markup()
-         )
-    else:
-        await event.answer(
-            text=f"Пользователь @{admin_user.username} пригласил @{invited_user.username}!{message}",
-            parse_mode=ParseMode.HTML,
-            reply_markup=builder.as_markup()
-        )
+    invited_user = event.new_chat_member.user
+
+    await event.answer(
+        text=WELCOME_MESSAGE.format(
+            invited_username=invited_user.username
+        ),
+        parse_mode=ParseMode.HTML,
+        reply_markup=builder.as_markup()
+    )
 
 
 @events_router.chat_member(

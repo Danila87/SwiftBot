@@ -52,3 +52,8 @@ TG_API_HASH = os.getenv('TG_API_HASH')
 IGNORE_USERS = os.getenv('IGNORE_USERS', [])
 if IGNORE_USERS:
     IGNORE_USERS = IGNORE_USERS.replace(" ", "").split(',')
+
+WELCOME_MESSAGE = ("Приветствую @{invited_username} в нашем уютном клубе!"
+                   "\n\nУ нас есть правило: Каждый новоприбывший должен заполнить таблицу https://docs.google.com/spreadsheets/d/1jStirZh3ve0CtwyH6GCBpwfXwhlMTmyUBGzFBOikXHY/edit?gid=0&clckid=57df63e4#gid=0."
+                   "\n\nНа данный момент у тебя ограничена возможность писать, она появится только когда ты заполнишь таблицу и нажмешь кнопку 'Проверить'"
+                   "\nЕсли возникли сложности, то пиши @Danila877")
