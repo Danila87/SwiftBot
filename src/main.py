@@ -26,7 +26,7 @@ dp.include_routers(
     commands_router,
     admin_commands_router,
     events_router,
-    # messages_router
+    messages_router
 )
 
 
