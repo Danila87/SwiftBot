@@ -2,7 +2,7 @@ import pandas as pd
 
 from aiogram import Router
 from aiogram.filters import Command
-from aiogram.types import Message
+from aiogram.types import Message, FSInputFile
 
 from common_lib.google_sheet_client import swift_table_client
 
@@ -119,4 +119,15 @@ async def get_trade_report(
 
     await message.answer(
         f"Пользователи которые есть в основной группе но нет в барахолке: {', '.join(trade_group_not_join_users) if trade_group_not_join_users else 'Не обнаружено'}"
+    )
+
+@admin_commands_router.message(Command("status"))
+async def get_sheet_report(
+    message: Message,
+):
+    photo = FSInputFile("resources/status.jpg")
+
+    await message.answer_photo(
+        photo=photo,
+        caption="Я устал работать, босс."
     )
