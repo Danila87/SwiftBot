@@ -44,7 +44,7 @@ async def search_car(message: Message):
     else:
         searched_car_user = pd.DataFrame()
 
-    await message.answer(
+    await message.reply(
         text=f"{searched_car_user['Имя пользователя через @ (смотри свой профиль)'].values[0]} вас поймала полиция стиля 🔥" if not searched_car_user.empty else "Не нашел такой номер в таблице"
     )
     pass
