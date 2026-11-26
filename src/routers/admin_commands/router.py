@@ -8,14 +8,12 @@ from common_lib.google_sheet_client import swift_table_client
 
 from routers.admin_commands.middlewares import CheckAdminMiddleware
 
-from config import ADMIN_USERS, TG_GROUP_ID, TG_TRADE_GROUP_ID, IGNORE_USERS
+from config import environment_configuration
 
 from common_lib.telethon_client import telethon_client
 
 admin_commands_router = Router()
-admin_commands_router.message.middleware(CheckAdminMiddleware(
-    admin_users_ids=ADMIN_USERS
-))
+admin_commands_router.message.middleware(CheckAdminMiddleware())
 
 
 def normalize_series_username(
@@ -32,7 +30,7 @@ async def check_users(
     message: Message,
 ):
     users_df = swift_table_client.get_users()
-    users_df = users_df[~users_df["Имя пользователя через @ (смотри свой профиль)"].isin(IGNORE_USERS)]
+    users_df = users_df[~users_df["Имя пользователя через @ (смотри свой профиль)"].isin(environment_configuration.ignore_users)]
 
     users_without_username = users_df[
         (
@@ -71,9 +69,9 @@ async def get_sheet_report(
     }
 
     main_group_users_df = await telethon_client.get_chat_users(
-        chat_id=TG_GROUP_ID
+        chat_id=environment_configuration.tg_main_group_id
     )
-    main_group_users_df = main_group_users_df[~main_group_users_df["username"].isin(IGNORE_USERS)]
+    main_group_users_df = main_group_users_df[~main_group_users_df["username"].isin(environment_configuration.ignore_users)]
 
     main_group_users_set = normalize_series_username(
         usernames=main_group_users_df["username"]
@@ -102,14 +100,14 @@ async def get_trade_report(
     message: Message,
 ):
     main_group_users_df = await telethon_client.get_chat_users(
-        chat_id=TG_GROUP_ID
+        chat_id=environment_configuration.tg_main_group_id
     )
     main_group_users_set = normalize_series_username(
         usernames=main_group_users_df["username"]
     )
 
     trade_group_users_df = await telethon_client.get_chat_users(
-        chat_id=TG_TRADE_GROUP_ID
+        chat_id=environment_configuration.tg_trade_group_id
     )
     trade_group_users_set = normalize_series_username(
         usernames=trade_group_users_df["username"]
@@ -131,3 +129,13 @@ async def get_sheet_report(
         photo=photo,
         caption="Я устал работать, босс."
     )
+
+@admin_commands_router.message(Command("get_user_messages_statistic"))
+async def get_user_messages_statistic(
+    message: Message,
+):
+    main_group_users_df = await telethon_client.get_chat_users(
+        chat_id=environment_configuration.tg_main_group_id
+    )
+
+    user_messages_df = 123
