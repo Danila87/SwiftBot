@@ -14,7 +14,11 @@ from src.database.models import BaseModel
 config = context.config
 
 section = config.config_ini_section
-config.set_section_option(section, "URL", environment_configuration.db_url)
+config.set_section_option(section, "DB_HOST", environment_configuration.db_host)
+config.set_section_option(section, "DB_PORT", environment_configuration.db_port)
+config.set_section_option(section, "DB_USER", environment_configuration.db_user)
+config.set_section_option(section, "DB_PASS", environment_configuration.db_pass)
+config.set_section_option(section, "DB_NAME", environment_configuration.db_name)
 
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.

@@ -2,7 +2,6 @@ from typing import Callable, Dict
 
 from aiogram import BaseMiddleware
 from aiogram.types import ChatMemberUpdated, Message
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from common_lib.google_sheet_client import swift_table_client
 
@@ -60,11 +59,7 @@ class MessageHistoryMiddleware(BaseMiddleware):
             message_repo = MessageHistoryRepo(
                 session=session,
             )
-            try:
-                await message_repo.update_date_message(
-                    message_history_data=message_data
-                )
-            except Exception:
-                pass
-            finally:
-                return await handler(event, data)
+            await message_repo.update_date_message(
+                message_history_data=message_data
+            )
+            return await handler(event, data)

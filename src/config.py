@@ -36,13 +36,23 @@ class Config(BaseSettings):
         env_file='.env',
         env_file_encoding='utf-8'
     )
-    db_url: str
+
+    db_user: str = Field(alias='DB_USER')
+    db_pass: str = Field(alias='DB_PASS')
+    db_host: str = Field(alias='DB_HOST')
+    db_port: str = Field(alias='DB_PORT')
+    db_name: str = Field(alias='DB_NAME')
+
     tg_trade_group_id: int = Field(alias='TG_TRADE_GROUP_ID')
     tg_main_group_id: int = Field(alias='TG_GROUP_ID')
+
     bot_token: str = Field(alias='BOT_TOKEN')
+
     sheet_id: str = Field(alias='SHEET_ID')
     google_sheet_json: Dict = Field(alias='GOOGLE_SHEET_JSON_DATA')
+
     ignore_users: List[str] = Field(alias='IGNORE_USERS')
+
     tg_api_id: int = Field(alias='TG_API_ID')
     tg_api_hash: str = Field(alias='TG_API_HASH')
 
