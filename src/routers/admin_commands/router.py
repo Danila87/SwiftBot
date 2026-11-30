@@ -1,3 +1,5 @@
+import datetime
+
 import pandas as pd
 
 from aiogram import Router
@@ -11,6 +13,9 @@ from routers.admin_commands.middlewares import CheckAdminMiddleware
 from config import environment_configuration
 
 from common_lib.telethon_client import telethon_client
+
+from database.repository.message_history_repo import MessageHistoryRepo
+from database.session import sqlite_session_maker
 
 admin_commands_router = Router()
 admin_commands_router.message.middleware(CheckAdminMiddleware())
@@ -134,8 +139,40 @@ async def get_sheet_report(
 async def get_user_messages_statistic(
     message: Message,
 ):
-    main_group_users_df = await telethon_client.get_chat_users(
+    async with sqlite_session_maker() as session:
+        message_history_repo = MessageHistoryRepo(
+            session=session
+        )
+        last_date_messages = await message_history_repo.get_all_last_message()
+
+    last_date_messages = pd.DataFrame({
+        "tg_user_id": row.rel_users.telegram_id,
+        "message_last_date": row.last_message_date
+    } for row in last_date_messages )
+
+    group_users_df = await telethon_client.get_chat_users(
         chat_id=environment_configuration.tg_main_group_id
     )
 
-    user_messages_df = 123
+    stats = pd.merge(
+        left=group_users_df[["id", "username"]],
+        right=last_date_messages,
+        how="left",
+        left_on="id",
+        right_on="tg_user_id",
+    )
+
+    reports = []
+
+    stats["days_ago"] = (datetime.datetime.now(tz=datetime.timezone.utc)-stats['message_last_date']).dt.days
+    stats.sort_values("days_ago", ascending=False, inplace=True)
+
+    for index, row in stats.iterrows():
+        if not pd.isna(row["message_last_date"]):
+            reports.append(f"Пользователь @{row['username']}. Прошло дней с прошлого сообщения: {int(row['days_ago'])}")
+        else:
+            reports.append(f"Пользователь @{row['username']} ни разу не писал")
+
+    await message.answer(
+        text="\n".join(reports),
+    )

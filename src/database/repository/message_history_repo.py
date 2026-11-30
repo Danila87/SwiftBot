@@ -1,4 +1,7 @@
+from typing import List
+
 from sqlalchemy import select, insert
+from sqlalchemy.orm import joinedload
 
 from database.repository.base_repo import BaseRepo
 from database.models import LastMessageHistory, User
@@ -46,5 +49,12 @@ class MessageHistoryRepo(BaseRepo[LastMessageHistory]):
         await self._session.commit()
 
 
-    async def get_all_last_message(self):
-        pass
+    async def get_all_last_message(self) -> List[LastMessageHistory]:
+        query = select(self.model).options(
+            joinedload(self.model.rel_users)
+        )
+
+        result = await self._session.scalars(query)
+
+        return result.all()
+
