@@ -2,7 +2,7 @@ import pandas as pd
 
 from gspread import service_account, Client, service_account_from_dict
 from typing import Optional, Dict
-from config import SHEET_ID, GOOGLE_SHEET_JSON_DATA
+from config import environment_configuration
 from pathlib import Path
 
 class GoogleSheetClient:
@@ -92,6 +92,6 @@ class GoogleSheetClient:
 
 
 swift_table_client = GoogleSheetClient(
-    json_data=GOOGLE_SHEET_JSON_DATA,
-    table_id=SHEET_ID
+    json_data=environment_configuration.google_sheet_json,
+    table_id=environment_configuration.sheet_id
 )

@@ -1,6 +1,6 @@
 import pandas as pd
 from telethon import TelegramClient
-from config import TG_API_ID, TG_API_HASH
+from config import environment_configuration
 
 class TelethonClient:
     def __init__(
@@ -34,6 +34,6 @@ class TelethonClient:
         return pd.DataFrame(user_list)
 
 telethon_client = TelethonClient(
-    api_id=TG_API_ID,
-    api_hash=TG_API_HASH,
+    api_id=environment_configuration.tg_api_id,
+    api_hash=environment_configuration.tg_api_hash,
 )

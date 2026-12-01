@@ -10,12 +10,12 @@ from routers import (
     admin_commands_router
 )
 
-from config import BOT_TOKEN
+from config import environment_configuration
 
 logging.basicConfig(level=logging.INFO)
 
 bot = Bot(
-    token=BOT_TOKEN
+    token=environment_configuration.bot_token
 )
 
 dp = Dispatcher(
@@ -31,6 +31,7 @@ dp.include_routers(
 
 
 async def main():
+
     logging.info("Бот запущен")
     await dp.start_polling(bot)
 

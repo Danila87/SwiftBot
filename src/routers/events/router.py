@@ -1,22 +1,23 @@
 import asyncio
 
-from aiogram import Router, Bot
+from aiogram import Router, Bot, F
 from aiogram.enums import ParseMode
+from aiogram.types import Message
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from aiogram.types.chat_member_updated import ChatMemberUpdated
 from aiogram.types.callback_query import CallbackQuery
 from aiogram.filters import ChatMemberUpdatedFilter, IS_NOT_MEMBER, IS_MEMBER
 
-from config import NOT_ACCESS_USER_PERMISSIONS, ACCESS_USER_PERMISSIONS, TG_GROUP_ID, WELCOME_MESSAGE
+from config import environment_configuration, ACCESS_USER_PERMISSIONS, NOT_ACCESS_USER_PERMISSIONS, WELCOME_MESSAGE
 
 from .callback_factorys import CheckUserData
-from .middlewares import NewUserMiddleware
+from .middlewares import NewUserMiddleware, MessageHistoryMiddleware
 
 from common_lib.google_sheet_client import swift_table_client
 
 events_router = Router()
 events_router.chat_member.middleware(NewUserMiddleware())
-
+events_router.message.outer_middleware(MessageHistoryMiddleware())
 
 @events_router.callback_query(CheckUserData.filter())
 async def check_user(
@@ -50,7 +51,7 @@ async def check_user(
     if is_valid:
         await callback.message.edit_text("Вы заполнили таблицу. Доступ открыт!")
         await bot.restrict_chat_member(
-            chat_id=TG_GROUP_ID,
+            chat_id=environment_configuration.tg_main_group_id,
             user_id=callback_data.user_id,
             permissions=ACCESS_USER_PERMISSIONS
         )

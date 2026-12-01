@@ -9,12 +9,6 @@ class CheckAdminMiddleware(BaseMiddleware):
     """
     Мидварь для отсеивания не админов
     """
-    def __init__(
-        self,
-        admin_users_ids: Optional[List[int]]
-    ):
-        self._admin_users_ids = admin_users_ids
-
     async def __call__(
         self,
         handler: Callable,

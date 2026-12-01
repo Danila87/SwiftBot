@@ -1,12 +1,7 @@
-import os
-import json
-
-from dotenv import load_dotenv
+from pydantic import Field, AliasPath, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+from typing import Optional, Dict, List
 from aiogram.types.chat_permissions import ChatPermissions
-
-load_dotenv(dotenv_path='../.env')
-
-BOT_TOKEN = os.getenv('BOT_TOKEN')
 
 ACCESS_USER_PERMISSIONS = ChatPermissions(
     can_send_messages=True,
@@ -36,22 +31,33 @@ NOT_ACCESS_USER_PERMISSIONS  = ChatPermissions(
     can_send_voice_notes=False,
 )
 
-TG_GROUP_ID = int(os.getenv('TG_GROUP_ID'))
-TG_TRADE_GROUP_ID = int(os.getenv('TG_TRADE_GROUP_ID'))
-SHEET_ID = os.getenv('SHEET_ID')
+class Config(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file='.env',
+        env_file_encoding='utf-8'
+    )
 
-ADMIN_USERS = os.getenv('ADMIN_USERS')
-if ADMIN_USERS:
-    ADMIN_USERS = map(int, ADMIN_USERS.replace(" ", "").split(','))
+    db_user: str = Field(alias='DB_USER')
+    db_pass: str = Field(alias='DB_PASS')
+    db_host: str = Field(alias='DB_HOST')
+    db_port: str = Field(alias='DB_PORT')
+    db_name: str = Field(alias='DB_NAME')
 
-GOOGLE_SHEET_JSON_DATA = json.loads(os.getenv('GOOGLE_SHEET_JSON_DATA'))
+    tg_trade_group_id: int = Field(alias='TG_TRADE_GROUP_ID')
+    tg_main_group_id: int = Field(alias='TG_GROUP_ID')
 
-TG_API_ID = int(os.getenv('TG_API_ID'))
-TG_API_HASH = os.getenv('TG_API_HASH')
+    bot_token: str = Field(alias='BOT_TOKEN')
 
-IGNORE_USERS = os.getenv('IGNORE_USERS', [])
-if IGNORE_USERS:
-    IGNORE_USERS = IGNORE_USERS.replace(" ", "").split(',')
+    sheet_id: str = Field(alias='SHEET_ID')
+    google_sheet_json: Dict = Field(alias='GOOGLE_SHEET_JSON_DATA')
+
+    ignore_users: List[str] = Field(alias='IGNORE_USERS')
+
+    tg_api_id: int = Field(alias='TG_API_ID')
+    tg_api_hash: str = Field(alias='TG_API_HASH')
+
+
+environment_configuration = Config()
 
 WELCOME_MESSAGE = ("Приветствую @{invited_username} в нашем уютном клубе!"
                    "\n\nУ нас есть правило: Каждый новоприбывший должен заполнить таблицу https://docs.google.com/spreadsheets/d/1jStirZh3ve0CtwyH6GCBpwfXwhlMTmyUBGzFBOikXHY/edit?gid=0&clckid=57df63e4#gid=0."

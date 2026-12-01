@@ -1,3 +1,5 @@
+import datetime
+
 import pandas as pd
 
 from aiogram import Router
@@ -8,14 +10,15 @@ from common_lib.google_sheet_client import swift_table_client
 
 from routers.admin_commands.middlewares import CheckAdminMiddleware
 
-from config import ADMIN_USERS, TG_GROUP_ID, TG_TRADE_GROUP_ID, IGNORE_USERS
+from config import environment_configuration
 
 from common_lib.telethon_client import telethon_client
 
+from database.repository.message_history_repo import MessageHistoryRepo
+from database.session import sqlite_session_maker
+
 admin_commands_router = Router()
-admin_commands_router.message.middleware(CheckAdminMiddleware(
-    admin_users_ids=ADMIN_USERS
-))
+admin_commands_router.message.middleware(CheckAdminMiddleware())
 
 
 def normalize_series_username(
@@ -32,7 +35,7 @@ async def check_users(
     message: Message,
 ):
     users_df = swift_table_client.get_users()
-    users_df = users_df[~users_df["Имя пользователя через @ (смотри свой профиль)"].isin(IGNORE_USERS)]
+    users_df = users_df[~users_df["Имя пользователя через @ (смотри свой профиль)"].isin(environment_configuration.ignore_users)]
 
     users_without_username = users_df[
         (
@@ -71,9 +74,9 @@ async def get_sheet_report(
     }
 
     main_group_users_df = await telethon_client.get_chat_users(
-        chat_id=TG_GROUP_ID
+        chat_id=environment_configuration.tg_main_group_id
     )
-    main_group_users_df = main_group_users_df[~main_group_users_df["username"].isin(IGNORE_USERS)]
+    main_group_users_df = main_group_users_df[~main_group_users_df["username"].isin(environment_configuration.ignore_users)]
 
     main_group_users_set = normalize_series_username(
         usernames=main_group_users_df["username"]
@@ -102,14 +105,14 @@ async def get_trade_report(
     message: Message,
 ):
     main_group_users_df = await telethon_client.get_chat_users(
-        chat_id=TG_GROUP_ID
+        chat_id=environment_configuration.tg_main_group_id
     )
     main_group_users_set = normalize_series_username(
         usernames=main_group_users_df["username"]
     )
 
     trade_group_users_df = await telethon_client.get_chat_users(
-        chat_id=TG_TRADE_GROUP_ID
+        chat_id=environment_configuration.tg_trade_group_id
     )
     trade_group_users_set = normalize_series_username(
         usernames=trade_group_users_df["username"]
@@ -130,4 +133,46 @@ async def get_sheet_report(
     await message.answer_photo(
         photo=photo,
         caption="Я устал работать, босс."
+    )
+
+@admin_commands_router.message(Command("get_user_messages_statistic"))
+async def get_user_messages_statistic(
+    message: Message,
+):
+    async with sqlite_session_maker() as session:
+        message_history_repo = MessageHistoryRepo(
+            session=session
+        )
+        last_date_messages = await message_history_repo.get_all_last_message()
+
+    last_date_messages = pd.DataFrame({
+        "tg_user_id": row.rel_users.telegram_id,
+        "message_last_date": row.last_message_date
+    } for row in last_date_messages )
+
+    group_users_df = await telethon_client.get_chat_users(
+        chat_id=environment_configuration.tg_main_group_id
+    )
+
+    stats = pd.merge(
+        left=group_users_df[["id", "username"]],
+        right=last_date_messages,
+        how="left",
+        left_on="id",
+        right_on="tg_user_id",
+    )
+
+    reports = []
+
+    stats["days_ago"] = (datetime.datetime.now(tz=datetime.timezone.utc)-stats['message_last_date']).dt.days
+    stats.sort_values("days_ago", ascending=False, inplace=True)
+
+    for index, row in stats.iterrows():
+        if not pd.isna(row["message_last_date"]):
+            reports.append(f"Пользователь @{row['username']}. Прошло дней с прошлого сообщения: {int(row['days_ago'])}")
+        else:
+            reports.append(f"Пользователь @{row['username']} ни разу не писал")
+
+    await message.answer(
+        text="\n".join(reports),
     )
