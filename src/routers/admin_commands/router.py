@@ -7,6 +7,7 @@ from aiogram.filters import Command
 from aiogram.types import Message, FSInputFile
 
 from common_lib.google_sheet_client import swift_table_client
+from pydantic_scemas.schemas import MessageHistory
 
 from routers.admin_commands.middlewares import CheckAdminMiddleware
 
@@ -173,6 +174,48 @@ async def get_user_messages_statistic(
         else:
             reports.append(f"Пользователь @{row['username']} ни разу не писал")
 
-    await message.answer(
-        text="\n".join(reports),
+    messages_stat = ["\n".join(reports[i: i + 50]) for i in range(0, len(reports), 50)]
+
+    for stat_row in messages_stat:
+        await message.answer(f"\n{stat_row}")
+
+@admin_commands_router.message(Command("deep_scan_message_history"))
+async def deep_scan(
+    message: Message,
+):
+    """
+    Просканировать все сообщения и получить последнее написанное сообщение каждого пользователя
+    """
+
+    group_users_df = await telethon_client.get_chat_users(
+        chat_id=environment_configuration.tg_main_group_id
+    )
+
+    last_messages_stat = await telethon_client.get_last_user_messages(
+        chat_id=environment_configuration.tg_main_group_id,
+        user_count=len(group_users_df),
+    )
+
+    async with sqlite_session_maker() as session:
+        message_repo = MessageHistoryRepo(
+            session=session,
+        )
+        for _, row in last_messages_stat.iterrows():
+            if pd.isna(row["username"]):
+                continue
+
+            try:
+                await message_repo.update_date_message(
+                    message_history_data=MessageHistory(
+                        tg_user_id=row["tg_user_id"],
+                        message_date=row["message_date"],
+                        username=row["username"],
+                        first_name=None if pd.isna(row["first_name"]) else row["first_name"],
+                        last_name=None if pd.isna(row["last_name"]) else row["last_name"],
+                    )
+                )
+            except Exception as e:
+                pass
+    await message.reply(
+        "Данные получены и занесены в таблицы. Можете получить отчет воспользовавшись командой /get_user_messages_statistic"
     )

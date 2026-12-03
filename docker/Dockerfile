@@ -8,6 +8,8 @@ COPY src/requirements.txt .
 
 RUN pip --no-cache-dir install -r requirements.txt
 
-COPY src/. .
+COPY . .
+
+WORKDIR /SwiftBotApp/src
 
 CMD ["python3", "main.py"]

@@ -1,3 +1,4 @@
+from sqlite3 import IntegrityError
 from typing import List
 
 from sqlalchemy import select, insert
@@ -20,15 +21,18 @@ class MessageHistoryRepo(BaseRepo[LastMessageHistory]):
         existing_user = await self._session.scalar(existing_user_query)
 
         if not existing_user:
-            existing_user = await self._session.scalar(
-                insert(User).values(
-                    username=message_history_data.username,
-                    first_name=message_history_data.first_name,
-                    last_name=message_history_data.last_name,
-                    telegram_id=message_history_data.tg_user_id,
-                ).returning(User)
-            )
-            await self._session.flush()
+            try:
+                existing_user = await self._session.scalar(
+                    insert(User).values(
+                        username=message_history_data.username,
+                        first_name=message_history_data.first_name,
+                        last_name=message_history_data.last_name,
+                        telegram_id=message_history_data.tg_user_id,
+                    ).returning(User)
+                )
+                await self._session.flush()
+            except IntegrityError:
+                print(f"Попытка вставки дубля {message_history_data.model_dump()}")
 
         if not (existing_message_row := await self.get_data(
             row_filter={"user_id": existing_user.id}

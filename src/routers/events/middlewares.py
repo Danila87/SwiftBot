@@ -62,4 +62,4 @@ class MessageHistoryMiddleware(BaseMiddleware):
             await message_repo.update_date_message(
                 message_history_data=message_data
             )
-            return await handler(event, data)
+        return await handler(event, data)

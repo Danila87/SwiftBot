@@ -32,8 +32,8 @@ class PostgresEngine(SQLEngine):
                 credentials.DB_PORT,
                 credentials.DB_NAME,
             ),
-            echo=True,
-            echo_pool="debug"
+            # echo=True,
+            # echo_pool="debug"
         )
 
 

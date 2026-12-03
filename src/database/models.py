@@ -1,7 +1,7 @@
 import datetime
 from typing import Optional
 
-from sqlalchemy import ForeignKey, func, DateTime
+from sqlalchemy import ForeignKey, func, DateTime, BigInteger
 from sqlalchemy.orm import (
     DeclarativeBase,
     mapped_column,
@@ -22,7 +22,7 @@ class User(BaseModel):
     username: Mapped[str] = mapped_column()
     first_name: Mapped[Optional[str]] = mapped_column()
     last_name: Mapped[Optional[str]] = mapped_column()
-    telegram_id: Mapped[int] = mapped_column()
+    telegram_id: Mapped[int] = mapped_column(BigInteger, unique=True, nullable=False)
 
     rel_last_message = relationship("LastMessageHistory", back_populates="rel_users")
 
