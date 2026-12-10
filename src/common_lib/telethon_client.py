@@ -1,6 +1,8 @@
 import pandas as pd
 from telethon import TelegramClient
+
 from config import environment_configuration
+
 
 class TelethonClient:
     def __init__(
@@ -33,11 +35,8 @@ class TelethonClient:
 
         return pd.DataFrame(user_list)
 
-
     async def get_last_user_messages(
-        self,
-        chat_id: int,
-        user_count: int
+        self, chat_id: int, user_count: int
     ) -> pd.DataFrame:
         """
         Получить историю сообщений в чате
@@ -51,8 +50,7 @@ class TelethonClient:
             async for message in client.iter_messages(
                 entity=chat_id,
             ):
-                if message.sender.id not in last_messages.keys():
-
+                if message.sender.id not in last_messages.keys():  # noqa: SIM118
                     last_messages[message.sender.id] = {
                         "tg_user_id": message.sender.id,
                         "username": message.sender.username,

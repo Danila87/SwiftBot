@@ -14,7 +14,9 @@ services:
   telegram_bot:
     #platform: linux/amd64
     container_name: telegram_bot
-    image: danila87/swift_bot:1.2
+    image: danila87/swift_bot:1.3
+    volumes:
+      - swift_bot:/SwiftBotApp/
     env_file:
       - .env
     ports:
@@ -22,3 +24,4 @@ services:
 
 volumes:
   postgres:
+  swift_bot:

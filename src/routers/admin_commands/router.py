@@ -1,22 +1,17 @@
 import datetime
 
 import pandas as pd
-
 from aiogram import Router
 from aiogram.filters import Command
-from aiogram.types import Message, FSInputFile
+from aiogram.types import FSInputFile, Message
 
 from common_lib.google_sheet_client import swift_table_client
-from pydantic_scemas.schemas import MessageHistory
-
-from routers.admin_commands.middlewares import CheckAdminMiddleware
-
-from config import environment_configuration
-
 from common_lib.telethon_client import telethon_client
-
+from config import environment_configuration
 from database.repository.message_history_repo import MessageHistoryRepo
 from database.session import sqlite_session_maker
+from pydantic_scemas.schemas import MessageHistory
+from routers.admin_commands.middlewares import CheckAdminMiddleware
 
 admin_commands_router = Router()
 admin_commands_router.message.middleware(CheckAdminMiddleware())
@@ -46,7 +41,7 @@ async def check_users(
            )
     ]
 
-    users_without_username_message = f"У следующих пользователей отсутствует username в таблице: {', '.join(users_without_username['Никнейм в телеге'].values.tolist())}"
+    users_without_username_message = f"У следующих пользователей отсутствует username в таблице: {', '.join(users_without_username['Никнейм в телеге'].values.tolist())}" # type: ignore
 
     await message.answer(users_without_username_message)
 
@@ -126,7 +121,7 @@ async def get_trade_report(
     )
 
 @admin_commands_router.message(Command("status"))
-async def get_sheet_report(
+async def health_status(
     message: Message,
 ):
     photo = FSInputFile("resources/status.jpg")
@@ -165,7 +160,7 @@ async def get_user_messages_statistic(
 
     reports = []
 
-    stats["days_ago"] = (datetime.datetime.now(tz=datetime.timezone.utc)-stats['message_last_date']).dt.days
+    stats["days_ago"] = (datetime.datetime.now(tz=datetime.UTC)-stats['message_last_date']).dt.days
     stats.sort_values("days_ago", ascending=False, inplace=True)
 
     for index, row in stats.iterrows():
@@ -174,7 +169,7 @@ async def get_user_messages_statistic(
         else:
             reports.append(f"Пользователь @{row['username']} ни разу не писал")
 
-    messages_stat = ["\n".join(reports[i: i + 50]) for i in range(0, len(reports), 50)]
+    messages_stat = ["\n".join(reports[i: i + 40]) for i in range(0, len(reports), 40)]
 
     for stat_row in messages_stat:
         await message.answer(f"\n{stat_row}")
@@ -214,7 +209,7 @@ async def deep_scan(
                         last_name=None if pd.isna(row["last_name"]) else row["last_name"],
                     )
                 )
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001, F841, S110
                 pass
     await message.reply(
         "Данные получены и занесены в таблицы. Можете получить отчет воспользовавшись командой /get_user_messages_statistic"

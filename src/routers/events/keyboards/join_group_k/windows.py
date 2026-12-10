@@ -1,7 +1,9 @@
 from aiogram_dialog import Window
 from aiogram_dialog.widgets.kbd import Button
-from aiogram_dialog.widgets.text import Const, Case
+from aiogram_dialog.widgets.text import Case, Const
+
 from routers.events.keyboards.join_group_k.states import WelcomeKeyboard
+
 
 async def test(**kwargs):
     pass
@@ -14,10 +16,10 @@ welcome_window = Window(
     Button(
         Const("Разблокировать"),
         id="check_user",
-        on_click=check_user
+        on_click=check_user # type: ignore
     ),
     state=WelcomeKeyboard.welcome_s,
-    getter=test
+    getter=test # type: ignore
 )
 
 check_welcome_window = Window(

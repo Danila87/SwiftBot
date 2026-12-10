@@ -1,30 +1,30 @@
 import asyncio
 
-from aiogram import Router, Bot, F
+from aiogram import Bot, Router
 from aiogram.enums import ParseMode
-from aiogram.types import Message
-from aiogram.utils.keyboard import InlineKeyboardBuilder
-from aiogram.types.chat_member_updated import ChatMemberUpdated
+from aiogram.filters import IS_MEMBER, IS_NOT_MEMBER, ChatMemberUpdatedFilter
 from aiogram.types.callback_query import CallbackQuery
-from aiogram.filters import ChatMemberUpdatedFilter, IS_NOT_MEMBER, IS_MEMBER
-
-from config import environment_configuration, ACCESS_USER_PERMISSIONS, NOT_ACCESS_USER_PERMISSIONS, WELCOME_MESSAGE
-
-from .callback_factorys import CheckUserData
-from .middlewares import NewUserMiddleware, MessageHistoryMiddleware
+from aiogram.types.chat_member_updated import ChatMemberUpdated
+from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 from common_lib.google_sheet_client import swift_table_client
+from config import (
+    ACCESS_USER_PERMISSIONS,
+    NOT_ACCESS_USER_PERMISSIONS,
+    WELCOME_MESSAGE,
+    environment_configuration,
+)
+
+from .callback_factorys import CheckUserData
+from .middlewares import MessageHistoryMiddleware, NewUserMiddleware
 
 events_router = Router()
 events_router.chat_member.middleware(NewUserMiddleware())
 events_router.message.outer_middleware(MessageHistoryMiddleware())
 
+
 @events_router.callback_query(CheckUserData.filter())
-async def check_user(
-    callback: CallbackQuery,
-    callback_data: CheckUserData,
-    bot: Bot
-):
+async def check_user(callback: CallbackQuery, callback_data: CheckUserData, bot: Bot):
     """
     Проверка вступившего пользователя на выполнение условий
     """
@@ -38,25 +38,38 @@ async def check_user(
     users_df = swift_table_client.get_users()
 
     if (
-        cur_user := users_df[users_df["Имя пользователя через @ (смотри свой профиль)"] == f"@{callback_data.username}"]
+        cur_user := users_df[
+            users_df["Имя пользователя через @ (смотри свой профиль)"]
+            == f"@{callback_data.username}"
+        ]
     ).empty:
         is_valid = False
         message += "Не выполнены следующие условия:\n- Заполнено поле 'Имя пользователя через @'."
 
-    if not cur_user.empty:
-        if not cur_user[["Никнейм в телеге", "Имя пользователя через @ (смотри свой профиль)", "Район обитания", "Метро обитания (ближайшее)"]].squeeze().all():
-            is_valid = False
-            message += "\n- Заполнены все необходимые поля"
+    if not cur_user.empty and (
+        not cur_user[
+            [
+                "Никнейм в телеге",
+                "Имя пользователя через @ (смотри свой профиль)",
+                "Район обитания",
+                "Метро обитания (ближайшее)",
+            ]
+        ]
+        .squeeze()
+        .all() # type: ignore
+    ):
+        is_valid = False
+        message += "\n- Заполнены все необходимые поля"
 
     if is_valid:
-        await callback.message.edit_text("Вы заполнили таблицу. Доступ открыт!")
+        await callback.message.edit_text("Вы заполнили таблицу. Доступ открыт!") # type: ignore
         await bot.restrict_chat_member(
             chat_id=environment_configuration.tg_main_group_id,
             user_id=callback_data.user_id,
-            permissions=ACCESS_USER_PERMISSIONS
+            permissions=ACCESS_USER_PERMISSIONS,
         )
         await asyncio.sleep(5)
-        await callback.message.delete()
+        await callback.message.delete() # type: ignore
 
     else:
         message += "\n\nСсылка на таблицу - https://docs.google.com/spreadsheets/d/1jStirZh3ve0CtwyH6GCBpwfXwhlMTmyUBGzFBOikXHY/edit?gid=0&clckid=57df63e4#gid=0"
@@ -66,70 +79,54 @@ async def check_user(
             callback_data=CheckUserData(
                 user_id=callback_data.user_id,
                 username=callback_data.username,
-            )
+            ),
         )
 
         try:
-            await callback.message.edit_text(
-                text=message,
-                reply_markup=builder.as_markup()
+            await callback.message.edit_text( # type: ignore
+                text=message, reply_markup=builder.as_markup()
             )
-        except Exception as e:
+        except Exception:  # noqa: BLE001, S110
             pass
 
         await callback.answer()
 
-@events_router.chat_member(
-    ChatMemberUpdatedFilter(
-        IS_NOT_MEMBER >> IS_MEMBER
-    )
-)
-async def invite_user(
-    event: ChatMemberUpdated,
-    bot: Bot,
-    **kwargs
-):
+
+@events_router.chat_member(ChatMemberUpdatedFilter(IS_NOT_MEMBER >> IS_MEMBER))
+async def invite_user(event: ChatMemberUpdated, bot: Bot, **kwargs):
     """
     Ивент "Приглашение/Вступление пользователя"
     """
     await bot.restrict_chat_member(
         chat_id=event.chat.id,
         user_id=event.new_chat_member.user.id,
-        permissions=NOT_ACCESS_USER_PERMISSIONS
+        permissions=NOT_ACCESS_USER_PERMISSIONS,
     )
 
     builder = InlineKeyboardBuilder()
     builder.button(
-            text="Проверить ✅",
-            callback_data=CheckUserData(
-                user_id=event.new_chat_member.user.id,
-                username=event.new_chat_member.user.username,
-            )
+        text="Проверить ✅",
+        callback_data=CheckUserData(
+            user_id=event.new_chat_member.user.id,
+            username=event.new_chat_member.user.username, # type: ignore
+        ),
     )
     invited_user = event.new_chat_member.user
 
     await event.answer(
-        text=WELCOME_MESSAGE.format(
-            invited_username=invited_user.username
-        ),
+        text=WELCOME_MESSAGE.format(invited_username=invited_user.username),
         parse_mode=ParseMode.HTML,
-        reply_markup=builder.as_markup()
+        reply_markup=builder.as_markup(),
     )
 
 
-@events_router.chat_member(
-    ChatMemberUpdatedFilter(
-        IS_MEMBER >> IS_NOT_MEMBER
-    )
-)
+@events_router.chat_member(ChatMemberUpdatedFilter(IS_MEMBER >> IS_NOT_MEMBER))
 async def left_user(event: ChatMemberUpdated):
     """
     Ивент "Удаление/выход пользователя"
     """
 
-    if (
-        admin_user := event.from_user
-    ).id == (
+    if (admin_user := event.from_user).id == (
         invited_user := event.new_chat_member.user
     ).id:
         await event.answer(
