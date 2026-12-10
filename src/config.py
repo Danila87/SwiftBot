@@ -1,7 +1,6 @@
-from pydantic import Field, AliasPath, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
-from typing import Optional, Dict, List
 from aiogram.types.chat_permissions import ChatPermissions
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ACCESS_USER_PERMISSIONS = ChatPermissions(
     can_send_messages=True,
@@ -49,15 +48,15 @@ class Config(BaseSettings):
     bot_token: str = Field(alias='BOT_TOKEN')
 
     sheet_id: str = Field(alias='SHEET_ID')
-    google_sheet_json: Dict = Field(alias='GOOGLE_SHEET_JSON_DATA')
+    google_sheet_json: dict = Field(alias='GOOGLE_SHEET_JSON_DATA')
 
-    ignore_users: List[str] = Field(alias='IGNORE_USERS')
+    ignore_users: list[str] = Field(alias='IGNORE_USERS')
 
     tg_api_id: int = Field(alias='TG_API_ID')
     tg_api_hash: str = Field(alias='TG_API_HASH')
 
 
-environment_configuration = Config()
+environment_configuration = Config() # type: ignore
 
 WELCOME_MESSAGE = ("Приветствую @{invited_username} в нашем уютном клубе!"
                    "\n\nУ нас есть правило: Каждый новоприбывший должен заполнить таблицу https://docs.google.com/spreadsheets/d/1jStirZh3ve0CtwyH6GCBpwfXwhlMTmyUBGzFBOikXHY/edit?gid=0&clckid=57df63e4#gid=0."

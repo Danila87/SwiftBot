@@ -1,19 +1,18 @@
-from typing import Callable, Dict
+from collections.abc import Callable
 
 from aiogram import BaseMiddleware
 from aiogram.types import Message
 
-from typing import Optional, List
 
 class CheckAdminMiddleware(BaseMiddleware):
     """
     Мидварь для отсеивания не админов
     """
-    async def __call__(
+    async def __call__( # type: ignore
         self,
         handler: Callable,
         event: Message,
-        data: Dict,
+        data: dict,
     ):
         tg_user = await data["bot"].get_chat_member(
             chat_id=data["event_context"].chat_id,

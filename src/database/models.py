@@ -1,11 +1,10 @@
 import datetime
-from typing import Optional
 
-from sqlalchemy import ForeignKey, func, DateTime
+from sqlalchemy import BigInteger, DateTime, ForeignKey, func
 from sqlalchemy.orm import (
     DeclarativeBase,
-    mapped_column,
     Mapped,
+    mapped_column,
     relationship,
 )
 
@@ -20,9 +19,9 @@ class User(BaseModel):
     __tablename__ = "tg_users"
 
     username: Mapped[str] = mapped_column()
-    first_name: Mapped[Optional[str]] = mapped_column()
-    last_name: Mapped[Optional[str]] = mapped_column()
-    telegram_id: Mapped[int] = mapped_column()
+    first_name: Mapped[str | None] = mapped_column()
+    last_name: Mapped[str | None] = mapped_column()
+    telegram_id: Mapped[int] = mapped_column(BigInteger, unique=True, nullable=False)
 
     rel_last_message = relationship("LastMessageHistory", back_populates="rel_users")
 
@@ -31,6 +30,8 @@ class LastMessageHistory(BaseModel):
     __tablename__ = "last_message_history"
 
     user_id: Mapped[int] = mapped_column(ForeignKey("tg_users.id"))
-    last_message_date: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True))
+    last_message_date: Mapped[datetime.datetime] = mapped_column(
+        DateTime(timezone=True)
+    )
 
     rel_users = relationship("User", back_populates="rel_last_message")

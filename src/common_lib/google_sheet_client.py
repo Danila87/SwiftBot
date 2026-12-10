@@ -1,26 +1,17 @@
 import pandas as pd
+from gspread import Client, service_account_from_dict
 
-from gspread import service_account, Client, service_account_from_dict
-from typing import Optional, Dict
 from config import environment_configuration
-from pathlib import Path
+
 
 class GoogleSheetClient:
-    def __init__(
-        self,
-        json_data: Dict,
-        table_id: str
-    ):
-        self._table_client: Client = service_account_from_dict(
-            json_data
-        )
+    def __init__(self, json_data: dict, table_id: str):
+        self._table_client: Client = service_account_from_dict(json_data)
         self._table = self._table_client.open_by_key(table_id)
 
     def get_data_from_table(
-        self,
-        sheet_name: str,
-        header_border: Optional[int] = None
-    ) -> Dict:
+        self, sheet_name: str, header_border: int | None = None
+    ) -> dict:
         """
         Получить данные с листа
         :param sheet_name: Название листа
@@ -36,9 +27,7 @@ class GoogleSheetClient:
         for index, row in enumerate(raw_data):
             row = row[:header_border]
             if index == 0:
-                data = {
-                    key: [] for key in row
-                }
+                data = {key: [] for key in row}
                 continue
 
             for key, value in zip(data.keys(), row):
@@ -47,9 +36,7 @@ class GoogleSheetClient:
         return data
 
     def get_data_from_table_as_dataframe(
-        self,
-        sheet_name: str,
-        header_border: Optional[int] = None
+        self, sheet_name: str, header_border: int | None = None
     ) -> pd.DataFrame:
         """
         Получить данные с листа в виде датафрейма
@@ -59,13 +46,12 @@ class GoogleSheetClient:
         """
 
         result = self.get_data_from_table(
-            sheet_name=sheet_name,
-            header_border=header_border
+            sheet_name=sheet_name, header_border=header_border
         )
 
         try:
             data_df = pd.DataFrame(result)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             print(f"Ошибка преобразования к датафрейму {e}")
             data_df = pd.DataFrame()
 
@@ -78,8 +64,7 @@ class GoogleSheetClient:
         """
 
         return self.get_data_from_table_as_dataframe(
-            sheet_name="Работает ФСБ",
-            header_border=8
+            sheet_name="Работает ФСБ", header_border=8
         )
 
     @property
@@ -88,10 +73,10 @@ class GoogleSheetClient:
 
     @property
     def worksheets(self):
-        return self.client.worksheets()
+        return self.client.worksheets() # type: ignore
 
 
 swift_table_client = GoogleSheetClient(
     json_data=environment_configuration.google_sheet_json,
-    table_id=environment_configuration.sheet_id
+    table_id=environment_configuration.sheet_id,
 )

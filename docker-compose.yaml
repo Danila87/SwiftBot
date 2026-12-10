@@ -1,0 +1,27 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: postgres2
+    ports:
+      - 5432:5432
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASS}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_DB: ${DB_NAME}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+
+  telegram_bot:
+    #platform: linux/amd64
+    container_name: telegram_bot
+    image: danila87/swift_bot:1.3
+    volumes:
+      - swift_bot:/SwiftBotApp/
+    env_file:
+      - .env
+    ports:
+      - 8001:8001
+
+volumes:
+  postgres:
+  swift_bot:
